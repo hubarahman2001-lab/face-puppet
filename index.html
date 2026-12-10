@@ -22,8 +22,7 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
 #cam.on{display:block}
 #dock{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px);padding:10px 12px;border-radius:22px;background:rgba(42,6,22,.78);border:2px solid var(--gold);backdrop-filter:blur(6px)}
 .sep{width:2px;height:34px;background:rgba(243,195,91,.35);border-radius:2px}
-.tb{appearance:none;border:0;cursor:pointer;font:inherit;color:var(--ink);background:var(--cream);border-radius:14px;padding:0;min-width:54px;height:54px;display:grid;place-items:center;box-shadow:0 5px 0 var(--shade);transition:transform .1s,box-shadow .1s;position:relative}
-.tb:hover{transform:translateY(-1px)}
+.tb{appearance:none;border:0;cursor:pointer;font:inherit;color:var(--ink);background:var(--cream);border-radius:14px;padding:0;min-width:54px;height:54px;display:grid;place-items:center;box-shadow:0 5px 0 var(--shade);transition:transform .1s,box-shadow .1s;position:relative}@media (hover:hover) and (pointer:fine){.tb:hover{transform:translateY(-1px)}}
 .tb:active,.tb.dn{transform:translateY(4px);box-shadow:0 1px 0 var(--shade)}
 .tb:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tb[aria-pressed=true]{background:var(--gold)}
@@ -39,6 +38,8 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* tool-book animation tip: press scale 0.97 (individual property, safe with any transform) */
 button:not(:disabled):active{scale:.97;transition:scale .12s cubic-bezier(.32,.72,0,1)}
+/* tool-book floors (Charles design principles): 44px touch targets, 12px text, 16px inputs */
+button.tb.sw{min-height:44px;min-width:44px;}
 </style>
 </head>
 <body>
