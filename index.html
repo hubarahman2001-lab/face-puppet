@@ -40,6 +40,9 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
 button:not(:disabled):active{scale:.97;transition:scale .12s cubic-bezier(.32,.72,0,1)}
 /* tool-book floors (Charles design principles): 44px touch targets, 12px text, 16px inputs */
 button.tb.sw{min-height:44px;min-width:44px;}
+
+/* no visible scroll bars (scrolling still works) */
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>
