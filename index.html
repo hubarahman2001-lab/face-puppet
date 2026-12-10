@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<!-- © 2026 Huba Rahman. All rights reserved. Do not copy, reuse or sell. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="copyright" content="© 2026 Huba Rahman. All rights reserved. Do not copy, reuse or sell.">
+<title>Face Puppet</title>
+<style>
+@font-face{font-family:Lilita;src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Nunito;font-weight:400;src:url(fonts/nunito-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Nunito;font-weight:700;src:url(fonts/nunito-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{--wine:#5b0f2e;--deep:#2a0616;--gold:#f3c35b;--cream:#fff3d6;--shade:#c9a24a;--ink:#2b1020}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--cream);font:700 14px/1.3 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+#top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none}
+#top h1{margin:0;font:400 clamp(26px,4vw,38px)/1 Lilita,sans-serif;letter-spacing:.01em;color:var(--cream);text-shadow:0 3px 0 var(--deep)}
+#status{margin-left:auto;padding:7px 13px;border-radius:99px;background:rgba(42,6,22,.7);border:2px solid var(--gold);font-size:13px;color:var(--cream);display:flex;gap:8px;align-items:center}
+#status i{width:9px;height:9px;border-radius:50%;background:#ff7a7a}#status.ok i{background:#7dffa8}
+#cam{position:fixed;right:14px;top:64px;width:150px;aspect-ratio:4/3;border-radius:14px;border:3px solid var(--gold);object-fit:cover;transform:scaleX(-1);display:none;background:#000;box-shadow:0 6px 0 var(--deep)}
+#cam.on{display:block}
+#dock{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px);padding:10px 12px;border-radius:22px;background:rgba(42,6,22,.78);border:2px solid var(--gold);backdrop-filter:blur(6px)}
+.sep{width:2px;height:34px;background:rgba(243,195,91,.35);border-radius:2px}
+.tb{appearance:none;border:0;cursor:pointer;font:inherit;color:var(--ink);background:var(--cream);border-radius:14px;padding:0;min-width:54px;height:54px;display:grid;place-items:center;box-shadow:0 5px 0 var(--shade);transition:transform .1s,box-shadow .1s;position:relative}
+.tb:hover{transform:translateY(-1px)}
+.tb:active,.tb.dn{transform:translateY(4px);box-shadow:0 1px 0 var(--shade)}
+.tb:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tb[aria-pressed=true]{background:var(--gold)}
+.tb svg{width:26px;height:26px}
+.tb canvas{width:46px;height:46px;display:block}
+.sw{min-width:34px;width:34px;height:34px;border-radius:50%;box-shadow:0 4px 0 var(--shade);border:3px solid var(--cream)}
+.sw[aria-pressed=true]{border-color:var(--gold);outline:3px solid var(--cream);outline-offset:1px;background-clip:padding-box}
+.tb.wide{padding:0 14px;gap:8px;grid-auto-flow:column;font-size:13px}
+#rec[aria-pressed=true]{background:#ff6b6b}
+#toast{position:fixed;left:50%;top:78px;transform:translateX(-50%);padding:9px 16px;border-radius:14px;background:var(--cream);color:var(--ink);box-shadow:0 5px 0 var(--shade);opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:calc(100% - 24px)}
+#toast.on{opacity:1}
+@media (max-width:560px){#cam{width:96px;top:58px}.tb.wide span{display:none}.tb.wide{padding:0;min-width:54px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Your puppet. It copies your face."></canvas>
+<video id="cam" playsinline muted></video>
+<div id="top"><h1>Face Puppet</h1><div id="status" role="status"><i></i><b id="stxt">Starting</b></div></div>
+<div id="toast" role="status"></div>
+<div id="dock" role="toolbar" aria-label="Puppet controls">
+  <div id="avs" style="display:flex;gap:8px"></div>
+  <div class="sep"></div>
+  <div id="bgs" style="display:flex;gap:8px;align-items:center"></div>
+  <div class="sep"></div>
+  <button class="tb" id="bcam" aria-pressed="false" aria-label="Show my camera"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+  <button class="tb" id="bctr" aria-label="Centre me: face the camera, then press"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></button>
+  <button class="tb" id="bsnap" aria-label="Save a picture"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <button class="tb wide" id="rec" aria-pressed="false" aria-label="Record a clip"><svg id="recic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#d62f4a"/></svg><span id="rect">Record</span></button>
+</div>
+<script>
+/* © 2026 Huba Rahman. All rights reserved. Do not copy, reuse or sell. */
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s),cv=$('#stage'),ctx=cv.getContext('2d'),vid=$('#cam');
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+const INK='#2b1020',MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.0';
+const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
+addEventListener('resize',resize);resize();
+
+// ---------- face values: T is what the tracker says, P is the smoothed puppet ----------
+const KEYS=['yaw','pitch','roll','jaw','smile','blinkL','blinkR','brow','lookX','lookY','pucker'];
+const P={},T={};KEYS.forEach(k=>{P[k]=0;T[k]=0;});
+let mode='loading',fl=null,lastT=-1,lost=0,calN=0,pb=0,yb=0,pA=0,yA=0;
+const setStatus=(t,ok)=>{$('#stxt').textContent=t;$('#status').className=ok?'ok':'';};
+function fromFace(r){
+  const lm=r.faceLandmarks[0],bs={};r.faceBlendshapes[0].categories.forEach(c=>{bs[c.categoryName]=c.score;});
+  const L=lm[263],R=lm[33],N=lm[1],ed=Math.hypot(L.x-R.x,L.y-R.y)||.1,mx=(L.x+R.x)/2,my=(L.y+R.y)/2;
+  const yRaw=(mx-N.x)/ed,pRaw=(N.y-my)/ed;
+  if(calN<25){calN++;yA+=yRaw;pA+=pRaw;yb=yA/calN;pb=pA/calN;}
+  T.roll=Math.atan2(R.y-L.y,L.x-R.x);
+  T.yaw=clamp((yRaw-yb)*3,-1,1);T.pitch=clamp((pRaw-pb)*3.2,-1,1);
+  const g=k=>bs[k]||0;
+  T.jaw=clamp(g('jawOpen')*1.15,0,1);T.smile=clamp((g('mouthSmileLeft')+g('mouthSmileRight'))/2*1.4-(g('mouthFrownLeft')+g('mouthFrownRight'))/2,-.6,1);
+  T.pucker=g('mouthPucker');T.blinkL=clamp(g('eyeBlinkLeft')*1.3,0,1);T.blinkR=clamp(g('eyeBlinkRight')*1.3,0,1);
+  T.brow=clamp(g('browInnerUp')*1.2+(g('browOuterUpLeft')+g('browOuterUpRight'))/2-(g('browDownLeft')+g('browDownRight'))/2*1.2,-1,1);
+  T.lookX=clamp(((g('eyeLookOutRight')-g('eyeLookInRight'))+(g('eyeLookInLeft')-g('eyeLookOutLeft')))/2*1.6,-1,1);
+  T.lookY=clamp(((g('eyeLookDownLeft')+g('eyeLookDownRight'))-(g('eyeLookUpLeft')+g('eyeLookUpRight')))/2*1.6,-1,1);
+}
+// no camera or no tracker: the mouse drives the puppet (move = look, hold = talk, right-click = smile)
+const M={x:0,y:0,down:false,right:false};let blinkT=2,blinkV=0;
+cv.addEventListener('pointermove',e=>{M.x=e.clientX;M.y=e.clientY;});
+cv.addEventListener('pointerdown',e=>{M.x=e.clientX;M.y=e.clientY;if(e.button===2)M.right=true;else M.down=true;});
+addEventListener('pointerup',()=>{M.down=false;M.right=false;});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+function idle(dt,t){
+  T.yaw=clamp((M.x/W-.5)*2,-1,1);T.pitch=clamp((M.y/H-.5)*2,-1,1);T.roll=Math.sin(t*.8)*.04;T.lookX=T.yaw;T.lookY=T.pitch*.6;
+  T.jaw=M.down?.55+.4*Math.abs(Math.sin(t*11)):.03;T.smile=M.right?1:.25;T.pucker=0;T.brow=M.right?.6:0;
+  blinkT-=dt;if(blinkT<0){blinkV=.18;blinkT=2+Math.random()*3;}blinkV=Math.max(0,blinkV-dt);T.blinkL=T.blinkR=blinkV>0?1:0;
+}
+
+// ---------- puppets (all drawn by code, all original) ----------
+function mouth(c,x,y,s,w,col){
+  const jaw=P.jaw,sm=P.smile,pk=P.pucker,hw=s*w*(1-pk*.45);
+  c.strokeStyle=INK;c.lineWidth=s*.026;c.lineCap='round';c.lineJoin='round';
+  if(jaw>.12){const h=s*(.02+.14*jaw);c.fillStyle=col||INK;c.beginPath();c.ellipse(x,y+h*.55,hw*(.7+.3*(1-jaw)),h,0,0,7);c.fill();c.fillStyle='#ff7a8a';c.beginPath();c.ellipse(x,y+h*1.15,hw*.45,h*.45,0,0,Math.PI);c.fill();c.stroke();}
+  else{c.beginPath();c.moveTo(x-hw,y-sm*s*.02);c.quadraticCurveTo(x,y+s*(.015+.1*sm),x+hw,y-sm*s*.02);c.stroke();}
+}
+function eye(c,x,y,r,bl,col,pupil){
+  const o=r*(1-bl*.9);c.fillStyle=col;c.strokeStyle=INK;c.lineWidth=r*.2;c.beginPath();c.ellipse(x,y,r,Math.max(r*.08,o),0,0,7);c.fill();c.stroke();
+  if(bl<.7){c.fillStyle=INK;const px=x+P.lookX*r*.42,py=y+P.lookY*r*.4*(1-bl);c.beginPath();c.ellipse(px,py,r*pupil,Math.max(r*.05,r*pupil*(1-bl)),0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(px-r*.2,py-r*.22*(1-bl),r*.17,0,7);c.fill();}
+}
+function brow(c,x,y,w,sx,tilt){c.strokeStyle=INK;c.lineWidth=w*.28;c.lineCap='round';const u=P.brow*w*.5;c.beginPath();c.moveTo(x-w*.5,y-u+sx*tilt);c.lineTo(x+w*.5,y-u-sx*tilt*.3);c.stroke();}
+const AV=[
+ {name:'Bean',draw(c,s,t){
+   const fx=P.yaw*s*.1,fy=P.pitch*s*.08;
+   c.fillStyle='#ffd84d';c.strokeStyle=INK;c.lineWidth=s*.032;c.beginPath();c.ellipse(P.yaw*s*.03,0,s*.34,s*.45,0,0,7);c.fill();c.stroke();
+   c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(-s*.14+fx*.3,-s*.26,s*.06,s*.13,.5,0,7);c.fill();
+   [-1,1].forEach(sx=>{const x=sx*s*.14+fx*1.8,y=-s*.1+fy;eye(c,x,y,s*.095,sx<0?P.blinkL:P.blinkR,'#fff',.55);brow(c,x,y-s*.16,s*.15,sx,s*.012);
+     c.fillStyle='rgba(255,111,111,.5)';c.beginPath();c.ellipse(sx*s*.23+fx*1.4,s*.1+fy,s*.05,s*.035,0,0,7);c.fill();});
+   mouth(c,fx*1.5,s*.14+fy,s,.1);
+ }},
+ {name:'Pip',draw(c,s,t){
+   const fx=P.yaw*s*.09,fy=P.pitch*s*.07,ear=P.brow*s*.03;
+   c.strokeStyle=INK;c.lineWidth=s*.032;c.lineJoin='round';
+   [-1,1].forEach(sx=>{c.fillStyle='#b79bff';c.beginPath();c.moveTo(sx*s*.1+fx*.4,-s*.22);c.lineTo(sx*s*.34+fx*.4,-s*.5-ear);c.lineTo(sx*s*.37+fx*.4,-s*.14);c.closePath();c.fill();c.stroke();
+     c.fillStyle='#ff9ec4';c.beginPath();c.moveTo(sx*s*.17+fx*.4,-s*.2);c.lineTo(sx*s*.31+fx*.4,-s*.4-ear);c.lineTo(sx*s*.33+fx*.4,-s*.17);c.closePath();c.fill();});
+   c.fillStyle='#b79bff';c.beginPath();c.ellipse(P.yaw*s*.03,0,s*.4,s*.34,0,0,7);c.fill();c.stroke();
+   [-1,1].forEach(sx=>{const x=sx*s*.16+fx*1.7,y=-s*.06+fy;eye(c,x,y,s*.1,sx<0?P.blinkL:P.blinkR,'#fff9c4',.62);brow(c,x,y-s*.15,s*.14,sx,s*.01);
+     c.strokeStyle='rgba(43,16,32,.7)';c.lineWidth=s*.012;for(let i=-1;i<=1;i++){c.beginPath();c.moveTo(sx*s*.3+fx*1.3,s*.1+fy+i*s*.03);c.lineTo(sx*s*(.5+Math.sin(t*3+i)*.01*(1+P.jaw*4)),s*.1+fy+i*s*.06);c.stroke();}});
+   c.fillStyle='#ff7aa8';c.strokeStyle=INK;c.lineWidth=s*.02;c.beginPath();c.moveTo(fx*1.6-s*.03,s*.07+fy);c.lineTo(fx*1.6+s*.03,s*.07+fy);c.lineTo(fx*1.6,s*.1+fy);c.closePath();c.fill();c.stroke();
+   mouth(c,fx*1.6,s*.13+fy,s,.07);
+ }},
+ {name:'Bolt',draw(c,s,t){
+   const fx=P.yaw*s*.08,fy=P.pitch*s*.06,glow=.5+.5*Math.sin(t*4)+P.jaw;
+   c.strokeStyle=INK;c.lineWidth=s*.03;c.lineCap='round';c.beginPath();c.moveTo(P.yaw*s*.03,-s*.26);c.lineTo(P.yaw*s*.03+fx*.5,-s*.42);c.stroke();
+   c.fillStyle='rgba(255,90,90,'+clamp(.45+glow*.4,.4,1)+')';c.beginPath();c.arc(P.yaw*s*.03+fx*.5,-s*.45,s*.04,0,7);c.fill();c.stroke();
+   c.fillStyle='#9fb4c8';c.beginPath();c.roundRect(-s*.34+P.yaw*s*.03,-s*.27,s*.68,s*.56,s*.1);c.fill();c.stroke();
+   c.fillStyle='#d4dde8';[-1,1].forEach(sx=>{c.beginPath();c.arc(sx*s*.3+P.yaw*s*.03,-s*.2,s*.018,0,7);c.fill();});
+   c.fillStyle='#1b2540';c.beginPath();c.roundRect(-s*.27+fx*.8,-s*.2+fy*.8,s*.54,s*.4,s*.07);c.fill();c.stroke();
+   [-1,1].forEach(sx=>{const bl=sx<0?P.blinkL:P.blinkR,h=s*.12*(1-bl*.9),x=sx*s*.12+fx*1.5+P.lookX*s*.015,y=-s*.08+fy*1.2+P.lookY*s*.01;c.fillStyle='#5df2ff';c.shadowColor='#5df2ff';c.shadowBlur=s*.05;c.beginPath();c.roundRect(x-s*.06,y-h/2,s*.12,Math.max(s*.012,h),s*.025);c.fill();c.shadowBlur=0;});
+   for(let i=-3;i<=3;i++){const edge=Math.abs(i)/3,h=s*(.018+.1*P.jaw*(1-edge*.25)),up=P.smile*edge*s*.035-P.pucker*edge*s*.02;c.fillStyle='#ffd84d';c.beginPath();c.roundRect(i*s*.058+fx*1.4-s*.02,s*.1+fy-up-h/2+s*.02,s*.04,h+s*.02,s*.012);c.fill();}
+ }},
+ {name:'Boo',draw(c,s,t){
+   const fx=P.yaw*s*.09,fy=P.pitch*s*.07;
+   c.fillStyle='#e8f0ff';c.strokeStyle=INK;c.lineWidth=s*.032;c.lineJoin='round';c.beginPath();
+   const l=-s*.32+P.yaw*s*.03,r=s*.32+P.yaw*s*.03,top=-s*.12,bot=s*.4;
+   c.moveTo(l,bot);c.lineTo(l,top);c.bezierCurveTo(l,top-s*.42,r,top-s*.42,r,top);c.lineTo(r,bot);
+   for(let i=4;i>=1;i--){const x0=l+(r-l)*(i/4),x1=l+(r-l)*((i-1)/4),w=Math.sin(t*3+i)*s*.025;c.quadraticCurveTo((x0+x1)/2,bot+(i%2?s*.1:-s*.02)+w,x1,bot);}
+   c.closePath();c.fill();c.stroke();
+   [-1,1].forEach(sx=>{const x=sx*s*.13+fx*1.7,y=-s*.12+fy;const bl=sx<0?P.blinkL:P.blinkR;c.fillStyle=INK;c.beginPath();c.ellipse(x+P.lookX*s*.015,y,s*.045,Math.max(s*.006,s*.07*(1-bl*.92)),0,0,7);c.fill();
+     c.fillStyle='rgba(255,140,170,.55)';c.beginPath();c.ellipse(sx*s*.22+fx*1.4,s*.0+fy,s*.05,s*.032,0,0,7);c.fill();brow(c,x,y-s*.12,s*.11,sx,s*.01);});
+   mouth(c,fx*1.5,s*.06+fy,s,.06);
+ }}
+];
+// ---------- stages ----------
+const BG=[
+ {name:'Curtain',c:'#7a1740'},{name:'Mint',c:'#bfeedd'},{name:'Night',c:'#14173d'},{name:'Sunset',c:'#ff8a5b'},{name:'Green screen',c:'#00b140'}];
+const stars=Array.from({length:70},()=>({x:Math.random(),y:Math.random()*.8,s:Math.random()*1.8+.4,p:Math.random()*7}));
+function drawBG(i,t){
+  if(i===0){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3a0a21');g.addColorStop(1,'#7a1740');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    for(let x=0;x<W;x+=26){ctx.fillStyle='rgba(0,0,0,'+(.1+.1*Math.sin(x*.07))+')';ctx.fillRect(x,0,13,H);}
+    const sp=ctx.createRadialGradient(W/2,H*.15,0,W/2,H*.15,H*.95);sp.addColorStop(0,'rgba(255,230,160,.5)');sp.addColorStop(1,'rgba(255,230,160,0)');ctx.fillStyle=sp;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#2a0f1c';ctx.fillRect(0,H*.84,W,H*.16);ctx.fillStyle='#f3c35b';ctx.fillRect(0,H*.84,W,5);}
+  else if(i===1){ctx.fillStyle='#bfeedd';ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(255,255,255,.4)';[[.2,.3,.18],[.8,.25,.12],[.7,.75,.2],[.12,.8,.1]].forEach(([x,y,r])=>{ctx.beginPath();ctx.arc(W*x,H*y+Math.sin(t+x*9)*6,Math.min(W,H)*r,0,7);ctx.fill();});}
+  else if(i===2){ctx.fillStyle='#0b0d2b';ctx.fillRect(0,0,W,H);stars.forEach(s=>{ctx.fillStyle='rgba(235,240,255,'+(.35+.55*(.5+.5*Math.sin(t*1.3+s.p)))+')';ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.s,0,7);ctx.fill();});ctx.fillStyle='#f4efd0';ctx.beginPath();ctx.arc(W*.82,H*.2,Math.min(W,H)*.06,0,7);ctx.fill();}
+  else if(i===3){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffb36b');g.addColorStop(.55,'#ff6f91');g.addColorStop(1,'#6a3fa0');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(255,240,200,.85)';ctx.beginPath();ctx.arc(W*.5,H*.62,Math.min(W,H)*.2,0,7);ctx.fill();}
+  else{ctx.fillStyle='#00b140';ctx.fillRect(0,0,W,H);}
+}
+// ---------- main loop ----------
+let av=0,bg=0,last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;
+  if(mode==='face'&&fl&&vid.readyState>=2&&vid.currentTime!==lastT){
+    lastT=vid.currentTime;
+    try{const r=fl.detectForVideo(vid,now);if(r.faceLandmarks&&r.faceLandmarks.length){fromFace(r);lost=0;setStatus('Tracking your face',true);}else{lost+=dt;if(lost>.6){idle(dt,t);setStatus('Show your face',false);}}}catch(e){}
+  }else if(mode!=='face')idle(dt,t);
+  KEYS.forEach(k=>{const f=k.indexOf('blink')===0?30:k==='jaw'?24:14;P[k]=lerp(P[k],T[k],1-Math.exp(-dt*f));});
+  ctx.setTransform(DPR,0,0,DPR,0,0);drawBG(bg,t);
+  const s=Math.min(W,H*.78)*.74,cx=W/2,cy=H*.42+Math.sin(t*1.6)*s*.006;
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(cx,cy+s*.5,s*.3,s*.045,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(clamp(P.roll,-.6,.6));AV[av].draw(ctx,s,t);ctx.restore();
+  if(rec)recTick(now);
+  requestAnimationFrame(frame);
+}
+// ---------- camera + tracker ----------
+async function start(){
+  try{setStatus('Asking for camera');vid.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});await vid.play();}
+  catch(e){mode='mouse';setStatus('No camera · mouse mode');toast('Mouse mode: move to look, hold to talk, right-click to smile');return;}
+  setStatus('Loading face tracker');
+  try{
+    const mp=await import(MP+'/vision_bundle.mjs'),files=await mp.FilesetResolver.forVisionTasks(MP+'/wasm');
+    const mk=d=>mp.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
+    try{fl=await mk('GPU');}catch(e){fl=await mk('CPU');}
+    mode='face';setStatus('Tracking your face',true);toast('Look at the camera, then press the target button to centre yourself');
+  }catch(e){console.warn(e);mode='mouse';setStatus('Tracker unavailable · mouse mode');toast('Mouse mode: move to look, hold to talk, right-click to smile');}
+}
+// ---------- dock ----------
+let tT=0;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),4200);}
+const avs=$('#avs'),bgs=$('#bgs');
+AV.forEach((a,i)=>{const b=document.createElement('button');b.className='tb';b.setAttribute('aria-label','Puppet: '+a.name);b.setAttribute('aria-pressed',i===0);const c=document.createElement('canvas');c.width=c.height=92;b.appendChild(c);avs.appendChild(b);
+  a.thumb=()=>{const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,92,92);x.save();x.translate(46,52);const keep={};KEYS.forEach(k=>{keep[k]=P[k];P[k]=0;});P.smile=.6;a.draw(x,82,0);KEYS.forEach(k=>{P[k]=keep[k];});x.restore();};
+  b.onclick=()=>{av=i;[...avs.children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));};});
+BG.forEach((g,i)=>{const b=document.createElement('button');b.className='tb sw';b.style.background=g.c;b.setAttribute('aria-label','Stage: '+g.name);b.setAttribute('aria-pressed',i===0);b.onclick=()=>{bg=i;[...bgs.children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));if(i===4)toast('Green screen: key it out in OBS or CapCut');};bgs.appendChild(b);});
+addEventListener('keydown',e=>{const n=+e.key;if(n>=1&&n<=AV.length)avs.children[n-1].click();});
+$('#bcam').onclick=e=>{const on=!vid.classList.contains('on');vid.classList.toggle('on',on);e.currentTarget.setAttribute('aria-pressed',on);};
+$('#bctr').onclick=()=>{calN=0;yA=pA=0;toast('Centred. Keep your head still for a second.');};
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+$('#bsnap').onclick=()=>{cv.toBlob(b=>{if(b){save(b,'face-puppet.png');toast('Picture saved');}},'image/png');};
+// recording the stage as a video clip
+let rec=null,recT0=0;
+function recTick(now){const s=Math.floor((now-recT0)/1000);$('#rect').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+$('#rec').onclick=()=>{
+  if(rec){rec.mr.stop();return;}
+  if(!window.MediaRecorder||!cv.captureStream){toast('This browser cannot record. Use the picture button.');return;}
+  const type=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const parts=[],mr=new MediaRecorder(cv.captureStream(30),type?{mimeType:type,videoBitsPerSecond:5e6}:{});
+  mr.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+  mr.onstop=()=>{const ext=(mr.mimeType||'').includes('mp4')?'mp4':'webm';save(new Blob(parts,{type:mr.mimeType||'video/webm'}),'face-puppet.'+ext);rec=null;$('#rec').setAttribute('aria-pressed',false);$('#rect').textContent='Record';$('#recic').innerHTML='<circle cx="12" cy="12" r="7" fill="#d62f4a"/>';toast('Clip saved');};
+  mr.start();rec={mr};recT0=performance.now();$('#rec').setAttribute('aria-pressed',true);$('#recic').innerHTML='<rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/>';
+};
+AV.forEach(a=>a.thumb());
+requestAnimationFrame(frame);start();
+window.__fp={P,T,fromFace,AV,setAv:i=>{av=i;},setBg:i=>{bg=i;}};
+})();
+</script>
+</body>
+</html>
