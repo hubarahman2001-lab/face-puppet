@@ -37,6 +37,8 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
 #toast.on{opacity:1}
 @media (max-width:560px){#cam{width:96px;top:58px}.tb.wide span{display:none}.tb.wide{padding:0;min-width:54px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* tool-book animation tip: press scale 0.97 (individual property, safe with any transform) */
+button:not(:disabled):active{scale:.97;transition:scale .12s cubic-bezier(.32,.72,0,1)}
 </style>
 </head>
 <body>
