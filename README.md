@@ -12,11 +12,11 @@ A little cartoon puppet that copies your face. Allow the camera and it follows y
 | Round swatches | Curtain, Mint, Night, Sunset or Green screen (key it out in OBS or CapCut) |
 | Person button | Show your own camera in a small box |
 | Target button | Centre yourself: look at the camera, then press |
-| Frame button | Frame window: your camera, and the world around you, turned into an anime picture inside a frame you can bend (see below) |
+| Frame button | Frame window: your camera, and the world around you, turned into an anime picture inside a window you make with both hands (see below) |
 | Camera button | Save a picture (PNG) |
 | Record | Record the stage as a video clip (MP4 or WebM, depending on the browser) |
 
-**Frame window.** Press the frame button. Inside the frame you get an anime look: flat shaded colours, ink outlines, big glossy anime eyes on your own eyes and soft blush on your cheeks. Switch the look with the look button, key L, or by showing a peace sign to the camera: Anime, Comic dots, Pixel, Neon or Glitch. The frame is not a fixed rectangle. Pinch the outline with thumb and index finger (or drag it with a mouse or finger) to bend it, and pinch or drag anywhere else to draw a brand new shape. The reset button brings the first shape back. Hand tracking loads the first time you open the frame; without it, dragging still works.
+**Frame window.** Press the frame button. Inside the frame you get an anime look: flat shaded colours, ink outlines, big glossy anime eyes on your own eyes and soft blush on your cheeks. Switch the look with the look button, key L, or by showing a peace sign to the camera: Anime, Comic dots, Pixel, Neon or Glitch. Make an L with your thumb and index finger on each hand and hold them as opposite corners: the two Ls become a window, and the anime picture shows only inside it. Move your hands apart or together to resize it and twist them to turn it. Without hand tracking, drag from one corner to the opposite one. The clear button closes the window. Hand tracking loads the first time you open the frame; without it, dragging still works.
 
 No camera? Mouse mode: move to look, hold the button to talk, right-click to smile.
 

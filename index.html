@@ -56,8 +56,8 @@ button.tb.sw{min-height:44px;min-width:44px;}
   <div class="sep"></div>
   <div id="bgs" style="display:flex;gap:8px;align-items:center"></div>
   <div class="sep"></div>
-  <button class="tb" id="bwin" aria-pressed="false" aria-label="Frame window: anime look inside a shape you can bend"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><path d="M9 11c1-1.2 2.4-1.2 3 0M13 11c1-1.2 2.4-1.2 3 0"/><path d="M10 15c1.2 1 2.8 1 4 0"/></svg></button>
-  <div id="wtools"><button class="tb wide" id="wlook" aria-label="Change the look"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1.4" fill="#2b1020"/><circle cx="14.5" cy="9" r="1.4" fill="#2b1020"/><circle cx="15" cy="14.5" r="1.4" fill="#2b1020"/></svg><span id="wlooktxt">Anime</span></button><button class="tb" id="wreset" aria-label="Reset the frame shape"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M5 4v4h4"/></svg></button></div>
+  <button class="tb" id="bwin" aria-pressed="false" aria-label="Frame window: anime look inside the L you make with both hands"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><path d="M9 11c1-1.2 2.4-1.2 3 0M13 11c1-1.2 2.4-1.2 3 0"/><path d="M10 15c1.2 1 2.8 1 4 0"/></svg></button>
+  <div id="wtools"><button class="tb wide" id="wlook" aria-label="Change the look"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1.4" fill="#2b1020"/><circle cx="14.5" cy="9" r="1.4" fill="#2b1020"/><circle cx="15" cy="14.5" r="1.4" fill="#2b1020"/></svg><span id="wlooktxt">Anime</span></button><button class="tb" id="wreset" aria-label="Clear the window"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M5 4v4h4"/></svg></button></div>
   <div class="sep"></div>
   <button class="tb" id="bcam" aria-pressed="false" aria-label="Show my camera"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
   <button class="tb" id="bctr" aria-label="Centre me: face the camera, then press"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1020" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></button>
@@ -179,14 +179,9 @@ function drawBG(i,t){
 // ---------- frame window: an anime look inside a shape you can bend ----------
 const HMODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const WL=['Anime','Comic dots','Pixel','Neon','Glitch'],NP=14;
-const win={on:false,look:0,pts:[],grab:{},pin:{},cur:[],stroke:null,peaceN:0,cool:0,hl:null,hlLoading:false,hlT:-1,glitch:0,gs:[],buf:{}};
+const win={on:false,look:0,pts:[],cur:[],lost:9,show:0,th:0,hands:false,peaceN:0,cool:0,hl:null,hlLoading:false,hlT:-1,glitch:0,gs:[],buf:{}};
 const fx=document.createElement('canvas'),fxc=fx.getContext('2d'),sc=document.createElement('canvas'),scc=sc.getContext('2d',{willReadFrequently:true});
 const dotk=document.createElement('canvas');dotk.width=dotk.height=7;{const c=dotk.getContext('2d');c.fillStyle='#2b1020';c.beginPath();c.arc(3.5,3.5,1.7,0,7);c.fill();}
-function defaultShape(){
-  const cx=W/2,cy=H*.44,rw=Math.min(W*.4,380),rh=Math.min(H*.3,300);win.pts=[];
-  for(let i=0;i<NP;i++){const a=i/NP*Math.PI*2,c=Math.cos(a),s=Math.sin(a);win.pts.push({x:cx+rw*Math.sign(c)*Math.pow(Math.abs(c),.55),y:cy+rh*Math.sign(s)*Math.pow(Math.abs(s),.55)});}
-}
-function shapePath(c,p){const n=p.length,m=(a,b)=>[(a.x+b.x)/2,(a.y+b.y)/2];c.beginPath();const s0=m(p[n-1],p[0]);c.moveTo(s0[0],s0[1]);for(let i=0;i<n;i++){const e=m(p[i],p[(i+1)%n]);c.quadraticCurveTo(p[i].x,p[i].y,e[0],e[1]);}c.closePath();}
 // camera drawn to cover the screen, mirrored like a mirror
 function cm(){const vw=vid.videoWidth||640,vh=vid.videoHeight||480,k=Math.max(W/vw,H/vh),dw=vw*k,dh=vh*k;return{dw,dh,ox:(W-dw)/2,oy:(H-dh)/2};}
 const mxp=(m,x)=>m.ox+m.dw-x*m.dw,myp=(m,y)=>m.oy+y*m.dh;
@@ -251,36 +246,48 @@ function animeFace(c,m){
   [205,425].forEach(i=>{const q=pt(i),r=Math.hypot(X(33)-X(263),Y(33)-Y(263))*.17;c.fillStyle='rgba(255,111,145,.34)';c.beginPath();c.ellipse(q.x,q.y,r*1.3,r*.8,0,0,7);c.fill();
     c.strokeStyle='rgba(255,90,130,.6)';c.lineWidth=Math.max(1.5,r*.1);c.lineCap='round';for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(q.x+k*r*.5-r*.15,q.y+r*.35);c.lineTo(q.x+k*r*.5+r*.15,q.y-r*.25);c.stroke();}});
 }
-// ---------- bend the frame: pinch (or drag) near the outline, or draw a brand new shape ----------
-const hitR=()=>Math.max(70,Math.min(W,H)*.14);
-function winDown(id,x,y){let bi=0,bd=1e9;win.pts.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;bi=i;}});win.grab[id]=bd<hitR()?{i:bi}:{draw:[{x,y}]};if(win.grab[id].draw)win.stroke=win.grab[id].draw;}
-function winMove(id,x,y){
-  const g=win.grab[id];if(!g)return;
-  if(g.draw){const l=g.draw[g.draw.length-1];if(Math.hypot(x-l.x,y-l.y)>6)g.draw.push({x,y});return;}
-  const n=win.pts.length,p=win.pts[g.i],dx=(x-p.x)*.7,dy=(y-p.y)*.7;
-  [[0,1],[1,.5],[-1,.5],[2,.18],[-2,.18]].forEach(([o,f])=>{const q=win.pts[(g.i+o+n)%n];q.x+=dx*f;q.y+=dy*f;});
+// ---------- the frame: make an L with each hand, the two Ls are opposite corners of a window ----------
+// hand corner = the web between thumb and index; the two arms of the L give the direction of the edges
+function lHand(lm,m){
+  const X=i=>mxp(m,lm[i].x),Y=i=>myp(m,lm[i].y),dd=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y),palm=dd(0,9)||.1;
+  const idx=dd(0,8)>dd(0,5)*1.55,thumb=dd(4,5)>palm*.6&&dd(4,17)>palm*.9,cur=k=>dd(0,k[0])<dd(0,k[1])*1.3;
+  if(!(idx&&thumb&&cur([12,9])&&cur([16,13])&&cur([20,17])))return null;
+  const c={x:(X(2)+X(5))/2,y:(Y(2)+Y(5))/2},u={x:X(8)-X(5),y:Y(8)-Y(5)},v={x:X(4)-X(2),y:Y(4)-Y(2)},lu=Math.hypot(u.x,u.y)||1,lv=Math.hypot(v.x,v.y)||1;
+  const cos=(u.x*v.x+u.y*v.y)/(lu*lv);if(cos>.62||cos<-.5)return null; // arms must be roughly square to each other
+  return{c,a:Math.atan2(u.y,u.x),b:Math.atan2(v.y,v.x)};
 }
-function winUp(id){const g=win.grab[id];delete win.grab[id];if(!g||!g.draw)return;win.stroke=null;const s=g.draw;if(s.length<10)return;
-  const xs=s.map(q=>q.x),ys=s.map(q=>q.y);if(Math.max(...xs)-Math.min(...xs)<90||Math.max(...ys)-Math.min(...ys)<90){toast('Draw a bigger shape');return;}
-  const c=[...s,s[0]],cum=[0];for(let i=1;i<c.length;i++)cum.push(cum[i-1]+Math.hypot(c[i].x-c[i-1].x,c[i].y-c[i-1].y));
-  const tot=cum[cum.length-1],np=[];let j=1;for(let i=0;i<NP;i++){const d=tot*i/NP;while(j<c.length-1&&cum[j]<d)j++;const f=(d-cum[j-1])/((cum[j]-cum[j-1])||1);np.push({x:lerp(c[j-1].x,c[j].x,f),y:lerp(c[j-1].y,c[j].y,f)});}
-  win.pts=np;toast('New shape');}
-cv.addEventListener('pointerdown',e=>{if(win.on)winDown('p'+e.pointerId,e.clientX,e.clientY);});
-cv.addEventListener('pointermove',e=>{if(win.on)winMove('p'+e.pointerId,e.clientX,e.clientY);});
-['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,e=>{if(win.on)winUp('p'+e.pointerId);}));
-// hands: pinch = grab, peace sign = next look
+// turn two L hands into a rectangle that follows how far apart and how twisted they are
+function frameFrom(A,B){
+  // each arm angle, folded to a quarter turn; flip B by half a turn because its corner faces the other way
+  let sx=0,sy=0;[A.a,A.b,B.a+Math.PI,B.b+Math.PI].forEach(q=>{sx+=Math.cos(4*q);sy+=Math.sin(4*q);});
+  let th=Math.atan2(sy,sx)/4;const dx=B.c.x-A.c.x,dy=B.c.y-A.c.y;
+  // pick the quarter turn that gives the roomiest window
+  let best=th,bs=-1;for(let k=0;k<4;k++){const t2=th+k*Math.PI/2,w=Math.abs(dx*Math.cos(t2)+dy*Math.sin(t2)),h=Math.abs(-dx*Math.sin(t2)+dy*Math.cos(t2));if(w*h>bs){bs=w*h;best=t2;}}
+  th=best;const e1={x:Math.cos(th),y:Math.sin(th)},e2={x:-e1.y,y:e1.x},w=dx*e1.x+dy*e1.y,h=dx*e2.x+dy*e2.y;
+  return{th,pts:[A.c,{x:A.c.x+e1.x*w,y:A.c.y+e1.y*w},B.c,{x:A.c.x+e2.x*h,y:A.c.y+e2.y*h}]};
+}
+function smoothFrame(f,dt){
+  if(!win.pts.length||win.lost>.35){win.pts=f.pts.map(p=>({x:p.x,y:p.y}));return;}
+  const k=1-Math.exp(-dt*16);
+  // corners 0 and 2 always belong to the same hands; corners 1 and 3 may swap, so keep whichever order is closest to last time
+  const d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),o=win.pts,n=f.pts,keep=d(n[1],o[1])+d(n[3],o[3]),swap=d(n[1],o[3])+d(n[3],o[1]);
+  const t=swap<keep?[n[0],n[3],n[2],n[1]]:n;t.forEach((p,i)=>{o[i].x+=(p.x-o[i].x)*k;o[i].y+=(p.y-o[i].y)*k;});
+}
+// touch / mouse fallback: drag from one corner to the opposite one
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(win.on&&!win.hands)drag={x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointermove',e=>{if(win.on&&drag){const x0=drag.x,y0=drag.y,x1=e.clientX,y1=e.clientY;win.pts=[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];win.lost=0;win.show=1;}});
+['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,()=>{drag=null;}));
+// hands: two Ls = the window, peace sign = next look
 function onHands(list,dt){
-  const m=cm(),seen={};win.cur=[];let peace=false;
-  list.forEach((lm,hi)=>{
-    const id='h'+hi,X=i=>mxp(m,lm[i].x),Y=i=>myp(m,lm[i].y),dd=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y);
-    const q={x:(X(4)+X(8))/2,y:(Y(4)+Y(8))/2},ratio=dd(4,8)/(dd(0,9)||.1),was=!!win.pin[id],pin=was?ratio<.45:ratio<.3;
-    win.cur.push({x:q.x,y:q.y,pin});
-    if(pin&&!was)winDown(id,q.x,q.y);else if(pin)winMove(id,q.x,q.y);else if(was)winUp(id);
-    win.pin[id]=pin;seen[id]=1;
-    const ex=(t,k)=>dd(0,t)>dd(0,k)*1.6,cu=(t,k)=>dd(0,t)<dd(0,k)*1.25;
-    if(!pin&&ex(8,5)&&ex(12,9)&&cu(16,13)&&cu(20,17)&&dd(8,12)>dd(5,9)*.8)peace=true;
+  const m=cm();win.hands=true;win.cur=[];let peace=false;const Ls=[];
+  list.forEach(lm=>{
+    const L=lHand(lm,m);if(L){Ls.push(L);win.cur.push(L.c);return;}
+    const dd=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y),ex=(t,k)=>dd(0,t)>dd(0,k)*1.6,cu=(t,k)=>dd(0,t)<dd(0,k)*1.25;
+    if(ex(8,5)&&ex(12,9)&&cu(16,13)&&cu(20,17)&&dd(8,12)>dd(5,9)*.8)peace=true;
   });
-  Object.keys(win.pin).forEach(id=>{if(!seen[id]&&win.pin[id]){winUp(id);win.pin[id]=false;}});
+  if(Ls.length>=2){const f=frameFrom(Ls[0],Ls[1]);smoothFrame(f,dt);win.lost=0;win.th=f.th;}else win.lost+=dt;
+  win.show=Math.max(0,Math.min(1,win.show+(win.lost<.35?dt*7:-dt*5)));
   win.cool=Math.max(0,win.cool-dt);win.peaceN=peace?win.peaceN+1:0;
   if(win.peaceN>=5&&win.cool<=0){nextLook();win.cool=1.3;win.peaceN=0;}
 }
@@ -288,34 +295,41 @@ function nextLook(){win.look=(win.look+1)%WL.length;$('#wlooktxt').textContent=W
 function drawWindow(t,dt,now){
   ctx.fillStyle='#2a0616';ctx.fillRect(0,0,W,H);
   if(vid.readyState<2||!vid.videoWidth){ctx.fillStyle='#fff3d6';ctx.font='700 16px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Waiting for the camera',W/2,H/2);return;}
-  const m=cm();mirrored(ctx,vid,m,true);ctx.fillStyle='rgba(42,6,22,.58)';ctx.fillRect(0,0,W,H);
-  renderLook(t);
-  ctx.save();ctx.shadowColor='#f3c35b';ctx.shadowBlur=34;ctx.fillStyle='#000';shapePath(ctx,win.pts);ctx.fill();ctx.restore();
-  ctx.save();shapePath(ctx,win.pts);ctx.clip();
-  mirrored(ctx,fx,m,win.look!==2);
-  if(win.look===1){ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.38;ctx.fillStyle=ctx.createPattern(dotk,'repeat');ctx.fillRect(0,0,W,H);}
-  if(win.look===0&&LM&&now-LMt<500)animeFace(ctx,m);
-  ctx.restore();
-  ctx.lineJoin='round';shapePath(ctx,win.pts);ctx.strokeStyle='#2b1020';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle='#f3c35b';ctx.lineWidth=4.5;ctx.stroke();
-  const gi=Object.values(win.grab).filter(g=>g.i!==undefined).map(g=>g.i);
-  win.pts.forEach((p,i)=>{const on=gi.includes(i);ctx.fillStyle=on?'#f3c35b':'#fff3d6';ctx.strokeStyle='#2b1020';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,on?11:7,0,7);ctx.fill();ctx.stroke();});
-  if(win.stroke&&win.stroke.length>1){ctx.strokeStyle='#fff3d6';ctx.lineWidth=4;ctx.lineCap='round';ctx.setLineDash([2,9]);ctx.beginPath();win.stroke.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke();ctx.setLineDash([]);}
-  win.cur.forEach(h=>{ctx.strokeStyle=h.pin?'#f3c35b':'#fff3d6';ctx.lineWidth=h.pin?5:3;ctx.beginPath();ctx.arc(h.x,h.y,h.pin?15:11,0,7);ctx.stroke();});
+  const m=cm();mirrored(ctx,vid,m,true);
+  if(win.pts.length&&win.show>.01){
+    const sh=win.show,P4=win.pts,cx=(P4[0].x+P4[2].x)/2,cy=(P4[0].y+P4[2].y)/2;
+    ctx.save();ctx.translate(cx,cy);ctx.scale(.88+.12*sh,.88+.12*sh);ctx.translate(-cx,-cy);ctx.globalAlpha=sh;
+    const path=c=>{c.beginPath();P4.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();};
+    renderLook(t);
+    ctx.save();path(ctx);ctx.clip();
+    mirrored(ctx,fx,m,win.look!==2);
+    if(win.look===1){ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.38*sh;ctx.fillStyle=ctx.createPattern(dotk,'repeat');ctx.fillRect(0,0,W,H);}
+    if(win.look===0&&LM&&now-LMt<500)animeFace(ctx,m);
+    ctx.restore();
+    ctx.lineJoin='round';ctx.lineCap='round';path(ctx);ctx.strokeStyle='#2b1020';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle='#f3c35b';ctx.lineWidth=4.5;ctx.stroke();
+    // little corner brackets so it feels like a window you are holding
+    P4.forEach((p,i)=>{const n=P4[(i+1)%4],q=P4[(i+3)%4],l=Math.min(34,Math.hypot(n.x-p.x,n.y-p.y)*.3,Math.hypot(q.x-p.x,q.y-p.y)*.3),a1=Math.atan2(n.y-p.y,n.x-p.x),a2=Math.atan2(q.y-p.y,q.x-p.x);
+      ctx.beginPath();ctx.moveTo(p.x+Math.cos(a1)*l,p.y+Math.sin(a1)*l);ctx.lineTo(p.x,p.y);ctx.lineTo(p.x+Math.cos(a2)*l,p.y+Math.sin(a2)*l);ctx.strokeStyle='#2b1020';ctx.lineWidth=13;ctx.stroke();ctx.strokeStyle='#fff3d6';ctx.lineWidth=7;ctx.stroke();});
+    ctx.restore();
+  }
+  win.cur.forEach(h=>{ctx.strokeStyle='#f3c35b';ctx.lineWidth=4;ctx.beginPath();ctx.arc(h.x,h.y,13,0,7);ctx.stroke();});
+  if(win.show<.05&&win.hands){ctx.fillStyle='rgba(42,6,22,.62)';const w=Math.min(W-40,330),x=(W-w)/2;ctx.beginPath();ctx.roundRect(x,H-120,w,46,23);ctx.fill();ctx.fillStyle='#fff3d6';ctx.font='800 14px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Make an L with both hands to open the window',W/2,H-91);}
+  else if(!win.hands&&win.show<.05){ctx.fillStyle='rgba(42,6,22,.62)';const w=Math.min(W-40,330),x=(W-w)/2;ctx.beginPath();ctx.roundRect(x,H-120,w,46,23);ctx.fill();ctx.fillStyle='#fff3d6';ctx.font='800 14px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Drag from one corner to the other',W/2,H-91);}
 }
 async function loadHands(){
   if(win.hl||win.hlLoading)return;win.hlLoading=true;
   try{const mp=await import(MP+'/vision_bundle.mjs'),files=await mp.FilesetResolver.forVisionTasks(MP+'/wasm');
     const mk=d=>mp.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:HMODEL,delegate:d},runningMode:'VIDEO',numHands:2});
-    try{win.hl=await mk('GPU');}catch(e){win.hl=await mk('CPU');}toast('Hands ready: pinch the outline to bend it');}
-  catch(e){console.warn(e);toast('Hand tracker unavailable: drag with your finger or mouse instead');}
+    try{win.hl=await mk('GPU');}catch(e){win.hl=await mk('CPU');}toast('Hands ready: make an L with both hands');}
+  catch(e){console.warn(e);win.hands=false;toast('Hand tracker unavailable: drag from corner to corner instead');}
   win.hlLoading=false;
 }
 function setWin(on){
   if(on===win.on)return;
   if(on){if(!vid.srcObject){toast('The frame window needs the camera. Allow it and reload.');return;}
-    win.on=true;if(!win.pts.length)defaultShape();loadHands();
-    toast('Pinch (or drag) the outline to bend it. Draw anywhere else for a new shape. Peace sign changes the look.');}
-  else{win.on=false;win.grab={};win.stroke=null;}
+    win.on=true;win.pts=[];win.lost=9;win.show=0;win.hands=true;loadHands();
+    toast('Make an L with each hand and hold them as opposite corners. Twist your hands to turn the window. Peace sign changes the look.');}
+  else{win.on=false;drag=null;}
   $('#bwin').setAttribute('aria-pressed',win.on);$('#wtools').classList.toggle('on',win.on);
   if(win.on)[...avs.children].forEach(e=>e.setAttribute('aria-pressed',false));
 }
@@ -358,7 +372,7 @@ AV.forEach((a,i)=>{const b=document.createElement('button');b.className='tb';b.s
   a.thumb=()=>{const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,92,92);x.save();x.translate(46,52);const keep={};KEYS.forEach(k=>{keep[k]=P[k];P[k]=0;});P.smile=.6;a.draw(x,82,0);KEYS.forEach(k=>{P[k]=keep[k];});x.restore();};
   b.onclick=()=>{setWin(false);av=i;[...avs.children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));};});
 BG.forEach((g,i)=>{const b=document.createElement('button');b.className='tb sw';b.style.background=g.c;b.setAttribute('aria-label','Stage: '+g.name);b.setAttribute('aria-pressed',i===0);b.onclick=()=>{bg=i;[...bgs.children].forEach((e,j)=>e.setAttribute('aria-pressed',j===i));if(i===4)toast('Green screen: key it out in OBS or CapCut');};bgs.appendChild(b);});
-$('#bwin').onclick=()=>setWin(!win.on);$('#wlook').onclick=nextLook;$('#wreset').onclick=()=>{defaultShape();toast('Shape reset');};
+$('#bwin').onclick=()=>setWin(!win.on);$('#wlook').onclick=nextLook;$('#wreset').onclick=()=>{win.pts=[];win.show=0;win.lost=9;toast('Window cleared');};
 addEventListener('keydown',e=>{if(win.on&&(e.key==='l'||e.key==='L'))nextLook();const n=+e.key;if(n>=1&&n<=AV.length)avs.children[n-1].click();});
 $('#bcam').onclick=e=>{const on=!vid.classList.contains('on');vid.classList.toggle('on',on);e.currentTarget.setAttribute('aria-pressed',on);};
 $('#bctr').onclick=()=>{calN=0;yA=pA=0;toast('Centred. Keep your head still for a second.');};
